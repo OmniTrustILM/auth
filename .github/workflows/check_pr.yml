@@ -2,6 +2,8 @@ name: "Check PR"
 on:
   pull_request:
     branches: [ main*, feat/*, hotfix/* ]
+  push:
+    branches: [ main ]
 concurrency:
   group: pr-${{ github.event.pull_request.number || github.ref }}-build-pr
   cancel-in-progress: true
@@ -29,6 +31,11 @@ jobs:
 
       - name: Test with coverage
         run: dotnet test --no-build --collect:"XPlat Code Coverage;Format=opencover" --results-directory ./coverage
+
+      - name: Hand over the analysis inputs
+        uses: OmniTrustILM/.github/.github/actions/sonar-inputs@main
+        with:
+          paths: coverage/**/coverage.opencover.xml
 
       - name: Ensure coverage-report artifact always exists
         # upload-artifact excludes hidden (dot-prefixed) files by default, so

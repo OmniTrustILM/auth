@@ -37,8 +37,9 @@ New dependencies must be compatible with Apache-2.0 and permitted by the CNCF th
   with the human-readable version as a trailing comment, e.g.
   `owner/action@<full-sha> # vX.Y.Z`. Never reference a third-party action
   by a mutable tag or branch. Org-internal `OmniTrustILM/.github` reusable
-  workflows (`containers-test.yml`, `containers-build-and-push.yml`) are the
-  deliberate exception: they stay on `@main` (org-controlled).
+  workflows and actions (`containers-test.yml`, `containers-build-and-push.yml`,
+  `sonar.yml`, `sonar-inputs`) are the deliberate exception: they stay on
+  `@main` (org-controlled).
 - Commit messages are one plain, descriptive sentence. No co-author
   trailers and no mention of AI assistance or tooling.
 - Don't leave short, all-caps stand-in markers (TODO/FIXME) in code or
@@ -47,68 +48,19 @@ New dependencies must be compatible with Apache-2.0 and permitted by the CNCF th
 
 ## Quality gates
 
-- **SonarCloud** — project key `OmniTrustILM-auth`, organization `ilm`
-  (verified live against the SonarCloud API). SonarScanner for .NET does
-  **not** read `sonar-project.properties` — configuration instead lives in
-  three places, split by what it is:
-  - **Scan-scope settings** (host URL, coverage-report path, coverage
-    exclusions) live in the committed `SonarQube.Analysis.xml` at the repo
-    root, passed to the scanner via `dotnet sonarscanner begin
-    /s:"$GITHUB_WORKSPACE/SonarQube.Analysis.xml"` (`/s:` requires an
-    absolute path). Add a per-project exclusion via the `SonarQubeExclude`
-    MSBuild property on that project when one is ever needed.
-  - **The project key AND the organization are command-line-only scanner
-    arguments** (`/k:"OmniTrustILM-auth"` and `/o:"ilm"`) — SonarScanner for
-    .NET's own `SonarQube.Analysis.xml` template explicitly documents that
-    `sonar.projectKey`, `sonar.projectName`, `sonar.projectVersion`, and
-    `sonar.organization` cannot be set via that file or an MSBuild project
-    file, only via `/k:`/`/n:`/`/v:`/`/o:`. The Sonar token and per-PR
-    params (`pullrequest.key`, `.branch`, `.base`, `scm.revision`) are also
-    `/d:` CLI arguments, never committed — the token is a secret and the PR
-    params are per-run values.
+- **SonarCloud** — project key `OmniTrustILM-auth`, organization `ilm`.
+  `sonar.yml` calls the shared workflow `OmniTrustILM/.github/.github/workflows/sonar.yml`
+  with `scanner: dotnet` after each successful `check_pr.yml` run, for pull
+  requests (forks included) and pushes to `main`. The shared workflow builds
+  the code itself; `check_pr.yml` only hands over the coverage reports.
+  - The project key and the .NET version are inputs in `sonar.yml`.
+  - Coverage exclusions live in `SonarQube.Analysis.xml`. SonarScanner for
+    .NET does **not** read `sonar-project.properties`. The shared workflow
+    sets the host URL and the coverage-report path itself, and these win over
+    the file. Add a per-project exclusion via the `SonarQubeExclude` MSBuild
+    property on that project when one is ever needed.
   - **Quality gate configuration, quality profiles, and the "new code"
     definition** live entirely in the SonarCloud UI, not in this repo.
-  `build.yml` (push to `main*`) is compile-only and runs no Sonar step.
-  Sonar analysis runs through two separate paths instead:
-  - **Pull requests** — a four-workflow, fork-safe chain modeled on
-    `OmniTrustILM/pyadcs-connector`'s pattern:
-    `check_pr.yml` (builds, runs `dotnet test` with
-    `--collect:"XPlat Code Coverage;Format=opencover"`, and uploads a
-    `coverage-report` artifact — always non-empty, via a
-    `coverage/no-coverage-placeholder.txt` placeholder alongside test reports,
-    plus a `pr-context` artifact; the placeholder must be a
-    normal filename, not a dotfile — `actions/upload-artifact` excludes
-    hidden files by default) → `dispatch-sonar.yml` (validates the PR
-    context artifact against strict patterns and dispatches `sonar.yml` via
-    `actions/github-script`; no Sonar secret is available to this workflow,
-    only `secrets.GITHUB_TOKEN`) →
-    `sonar.yml` (re-verifies every dispatched value against the GitHub API,
-    then gates on whether the verified head repo equals `github.repository`:
-    for an external fork it stops there and posts a `neutral` GitHub Check
-    instead of building, because SonarScanner for .NET — unlike the
-    interpreted-language scanner action pyadcs uses — requires an actual
-    `dotnet build` between `begin`/`end`, and MSBuild can execute
-    fork-controlled logic (`Directory.Build.targets`/`.props`, NuGet
-    build-time targets) in a job that has `SONAR_TOKEN`; for a same-repo PR
-    it checks out the verified immutable head SHA, mints a scoped token via
-    `actions/create-github-app-token` to post a GitHub Check, re-pins
-    `SonarQube.Analysis.xml` from the base branch (so a PR cannot smuggle in
-    a weakened exclusion list or a redirected `sonar.host.url` — strict, no
-    fallback if the base ref lacks the file), then runs `dotnet sonarscanner
-    begin/end` with the PR params sourced from the verified tuple, never
-    from the raw dispatch inputs). The `pr.data.base.ref` validation in
-    `sonar.yml` accepts exactly the branch set `check_pr.yml` triggers on
-    (`main*`, `feat/*`, `hotfix/*`) — keep the two in sync if either changes.
-  - **Push to `main`** — `sonar_push.yml` runs the scanner directly
-    (`begin` → `dotnet build` → `dotnet test` with the same coverage
-    collection → `end`, no `pullrequest.*` params) using the repo's own
-    `SONAR_TOKEN`, since push events never run PR-authored code and there is
-    no PR branch to re-pin `SonarQube.Analysis.xml` against. This maintains
-    the SonarCloud main-branch baseline that PR analysis compares against.
-  - Coverage is OpenCover format via the built-in `XPlat Code Coverage`
-    collector (`coverlet.collector`); the test project produces the reports
-    under `coverage/**/coverage.opencover.xml`. The existing placeholder
-    keeps artifact upload robust when a run produces no report.
 - **CodeQL** (`codeql.yml`) — Advanced-shape matrix over `actions` and
   `csharp`, both with `build-mode: none`, plus a weekly schedule.
 - **Container security** — the shared `containers-test.yml` /
