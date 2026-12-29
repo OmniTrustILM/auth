@@ -56,3 +56,19 @@ The authorization is controlled by the [Open Policy Agent](https://www.openpolic
 | `AUTH_CREATE_UNKNOWN_USERS` | Unknown user with username specified in JSON authentication token will be created                  | ![](https://img.shields.io/badge/-NO-red.svg)      | `false`       |
 | `AUTH_CREATE_UNKNOWN_ROLES` | Unknown role with name specified in JSON authentication token will be created and assigned to user | ![](https://img.shields.io/badge/-NO-red.svg)      | `false`       |
 | `SYNC_POLICY` | `create-only` - create users and roles based on previous variables, changes in token not reflected in already existing user.<br />`sync-data` - user's properties and roles are synced with the user data present in token | ![](https://img.shields.io/badge/-NO-red.svg)      | `create-only`       |
+
+## Helm chart
+
+The Helm chart `auth-service` is in [`deploy/charts/auth-service`](deploy/charts/auth-service) and is published to `oci://hub.omnitrustregistry.com/ilm-helm/auth-service`. Its [README](deploy/charts/auth-service/README.md) describes the installation and the parameters.
+
+A push to `main` publishes the chart when it changed and its version ends in `-develop`. A pull request that changes the chart must have such a version, unless it is a release, see [Helm chart versioning](https://github.com/OmniTrustILM/.github/blob/main/CONTRIBUTING.md#helm-chart-versioning).
+
+## Release
+
+The image and the chart are released together, by one tag:
+
+1. Create a branch whose name starts with `release`, such as `release/1.9.0`. The chart test accepts a release version only from such a branch.
+2. Set the new version in `src/Auth/Auth.csproj` (`Version`), in `deploy/charts/auth-service/Chart.yaml` (`version` and `appVersion`), in `deploy/charts/auth-service/values.yaml` (`image.tag`) and in the `image.tag` row of the chart's README.
+3. Merge the pull request and create the release with the tag `1.9.0` on the merge commit. The tag publishes the image and the chart in two separate workflows, `Publish Docker image` and `Publish Chart`, so check that both runs passed.
+
+To release a change of the chart alone, remove only the `-develop` suffix from the chart's `version`, for example `1.9.0-1-develop` becomes `1.9.0-1`, in a pull request from a `release*` branch, and tag the merge commit with that version. The tag also builds the image `1.9.0-1` from the same commit and moves the image tag `latest` to it, including application changes that are not released yet.

@@ -15,6 +15,8 @@ Guidance for agents working in this repository.
 | `src/Auth/Properties/launchSettings.json` | Local `dotnet run` launch profiles. |
 | `docker/` | Files copied into the runtime image: `entry.sh` (container entrypoint), `update-cacerts.sh`, `static-functions`. |
 | `Dockerfile` | Multi-stage build (Alpine-based .NET 9 SDK/ASP.NET images) producing the `ilm/auth` runtime image. |
+| `deploy/charts/auth-service` | Helm chart of the service, published as `oci://hub.omnitrustregistry.com/ilm-helm/auth-service`. Its helm-unittest suites are in `tests/` inside the chart. |
+| `tests/compose.yaml` | PostgreSQL for the install test of the chart. |
 
 `Auth.sln` includes `tests/Auth.Tests/Auth.Tests.csproj`, targeting .NET 9 with xUnit and the OpenCover collector. Service, repository, controller, mapping and certificate-trust tests live there.
 
@@ -26,6 +28,7 @@ Client certificate validation preserves the existing .NET System trust store and
 - Build: `dotnet build --no-restore`
 - Test and coverage: `dotnet test --no-build --collect:"XPlat Code Coverage;Format=opencover" --results-directory ./coverage`
 - Docker image: `docker build -f Dockerfile -t ilm/auth .`
+- Chart: `helm dependency build deploy/charts/auth-service`, then `helm lint deploy/charts/auth-service` and, with the helm-unittest plugin, `helm unittest deploy/charts/auth-service`
 
 Run restore, build and the full test suite from the repo root before considering a change done. Preserve the existing `coverage/**/coverage.opencover.xml` report path and migrations-only production coverage exclusion.
 
@@ -38,7 +41,7 @@ New dependencies must be compatible with Apache-2.0 and permitted by the CNCF th
   `owner/action@<full-sha> # vX.Y.Z`. Never reference a third-party action
   by a mutable tag or branch. Org-internal `OmniTrustILM/.github` reusable
   workflows and actions (`containers-test.yml`, `containers-build-and-push.yml`,
-  `sonar.yml`, `sonar-inputs`) are the deliberate exception: they stay on
+  `charts-test.yml`, `charts-publish.yml`, `sonar.yml`, `sonar-inputs`) are the deliberate exception: they stay on
   `@main` (org-controlled).
 - Commit messages are one plain, descriptive sentence. No co-author
   trailers and no mention of AI assistance or tooling.

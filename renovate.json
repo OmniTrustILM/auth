@@ -3,6 +3,19 @@
   "extends": [
     "config:base"
   ],
+  "helm-values": {
+    "enabled": false
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The helper image of the chart, whose name is in a separate field",
+      "managerFilePatterns": ["/^deploy/charts/[^/]+/values\\.yaml$/"],
+      "matchStrings": ["registry: hub\\.omnitrustregistry\\.com\\s+repository: ilm\\s+name: (?<depName>curl)\\s+tag: \"?(?<currentValue>[^\\s\"]+)"],
+      "packageNameTemplate": "hub.omnitrustregistry.com/ilm/{{{depName}}}",
+      "datasourceTemplate": "docker"
+    }
+  ],
   "packageRules": [
     {
       "groupName": "all non-major dependencies",
@@ -14,6 +27,13 @@
         "minor",
         "patch"
       ]
+    },
+    {
+      "description": "A chart change needs a new chart version, so it stays apart from the application updates",
+      "groupName": "Helm chart dependencies",
+      "groupSlug": "helm-chart",
+      "matchFileNames": ["deploy/charts/**"],
+      "prBodyNotes": ["Before merging, set `version` in `Chart.yaml` to the next `-develop` version if it is a release version."]
     }
   ]
 }
