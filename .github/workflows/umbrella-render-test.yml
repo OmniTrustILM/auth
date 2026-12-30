@@ -1,0 +1,13 @@
+name: Umbrella render test
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  umbrella:
+    uses: OmniTrustILM/.github/.github/workflows/charts-umbrella-render.yml@main
+    with:
+      chart: deploy/charts/auth-service
