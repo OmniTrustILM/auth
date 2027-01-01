@@ -8,6 +8,7 @@
 {{- $additionalVolumeMounts := (include "auth-service.customization.volumeMounts" $) }}
 {{- $additionalEnv := (include "auth-service.customization.env" $) }}
 {{- $additionalEnvFrom := (include "auth-service.customization.envFrom" $) }}
+{{- $trustedCertificatesSecret := include "auth-service.trustedCertificates.secretName" . }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -144,9 +145,9 @@ spec:
           {{- if .Values.image.resources }}
           resources: {{- toYaml .Values.image.resources | nindent 12 }}
           {{- end }}
-          {{- if or .Values.global.trusted.certificates .Values.trusted.certificates $additionalVolumeMounts }}
+          {{- if or $trustedCertificatesSecret $additionalVolumeMounts }}
           volumeMounts:
-            {{- if or .Values.global.trusted.certificates .Values.trusted.certificates }}
+            {{- if $trustedCertificatesSecret }}
             - name: trusted-certificates-volume
               mountPath: /etc/ssl/certs
               readOnly: true
@@ -158,18 +159,13 @@ spec:
         {{- if $additionalSidecarContainers }}
           {{- $additionalSidecarContainers | nindent 8 }}
         {{- end }}
-      {{- if or .Values.global.trusted.certificates .Values.trusted.certificates $additionalVolumes }}
+      {{- if or $trustedCertificatesSecret $additionalVolumes }}
       volumes:
-        {{- if .Values.global.trusted.certificates }}
+        {{- if $trustedCertificatesSecret }}
         - name: trusted-certificates-volume
           secret:
             defaultMode: 420
-            secretName: trusted-certificates
-        {{- else if .Values.trusted.certificates }}
-        - name: trusted-certificates-volume
-          secret:
-            defaultMode: 420
-            secretName: trusted-certificates-{{ .Chart.Name | lower }}
+            secretName: {{ $trustedCertificatesSecret }}
         {{- end }}
         {{- if $additionalVolumes }}
           {{- $additionalVolumes | nindent 8 }}
