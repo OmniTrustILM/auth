@@ -82,6 +82,21 @@ Return the image pull secret names
 {{ include "chart-lib.images.pullSecrets" (dict "images" (list .Values.image) "global" .Values.global) }}
 {{- end -}}
 
+{{- /*
+Return the name of the Secret with the trusted certificates, empty when there is none. The Secret trusted-certificates
+comes from the ilm chart, which sets global.trusted.platformSecret when it creates the Secret.
+*/ -}}
+{{- define "auth-service.trustedCertificates.secretName" -}}
+{{- $shared := (.Values.global).trusted -}}
+{{- if ($shared).certificates -}}
+trusted-certificates
+{{- else if .Values.trusted.certificates -}}
+trusted-certificates-{{ .Chart.Name | lower }}
+{{- else if ($shared).platformSecret -}}
+trusted-certificates
+{{- end -}}
+{{- end -}}
+
 {{/*
 Render init containers, if any
 */}}
