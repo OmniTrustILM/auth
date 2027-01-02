@@ -40,7 +40,7 @@ helm install --namespace ilm -f values.yaml ilm-auth-service oci://hub.omnitrust
 
 Replace `<version>` with a released version of the chart. Without `--version`, Helm takes the newest version without a suffix, so it does not find a release of the chart alone, which has a version such as `X.Y.Z-1`.
 
-When you install the chart alone and it generates the connection string, also set `global.database.pgBouncer.enabled` to `false`, unless you run PgBouncer yourself. Otherwise the chart connects to `pg-bouncer-service` and does not use the host and port in `database`. With `database.existingSecret`, the service uses the supplied `connection-string`.
+When you install the chart alone and it generates the connection string, also set `global.database.pgBouncer.enabled` to `false`, unless you run PgBouncer yourself. Otherwise the chart connects to `pg-bouncer-service:5432` and does not use the host and port in `database`. For a PgBouncer at another address, set `global.database.pgBouncer.host` and `global.database.pgBouncer.port`. Without PgBouncer, `global.database.host` and `global.database.port` take precedence over `database.host` and `database.port`. With `database.existingSecret`, the service uses the supplied `connection-string`.
 
 **Save your configuration**
 
@@ -133,7 +133,7 @@ The following values may be configured:
 | tolerations                                  | `[]`                     | Tolerations of the pod                                                                                                 |
 | affinity                                     | `{}`                     | Affinity of the pod                                                                                                    |
 | autoscaling.enabled                          | `false`                  | Leaves `replicas` out of the Deployment, so that an autoscaler of your own controls it. This chart does not render an autoscaler |
-| replicaCount                                 | `1`                      | Number of replicas, used only when `global.replicaCount` is empty (`""`)                                                         |
+| replicaCount                                 | `1`                      | Number of replicas, used only when `global.replicaCount` is empty. Its default is `1`, so set it to `""`. A global `0` is not empty and scales the Deployment to zero                                                    |
 | database.type                                | `"postgresql"`           | Type of the database, currently only `postgresql` is supported                                                         |
 | database.host                                | `"host.docker.internal"` | Host where the database is located                                                                                     |
 | database.port                                | `5432`                   | Port on which the database is listening                                                                                |
@@ -149,7 +149,7 @@ The following values may be configured:
 | service.port                                 | `8080`                   | Port number of the exposed service                                                                                     |
 | createUnknownUsers                           | `"false"`                | Whether a user that does not exist is created automatically                                                            |
 | createUnknownRoles                           | `"false"`                | Whether roles that do not exist are created automatically                                                              |
-| syncPolicy                                   | `"create-only"`          | `create-only`: existing users and their role assignments are not changed. `sync-data`: first name, last name, email and role assignments are updated from the token. `createUnknownUsers` and `createUnknownRoles` control creation in both modes |
+| syncPolicy                                   | `"create-only"`          | `create-only`: existing users and their role assignments are not changed, and roles are created and assigned only for a user that is created from the token. `sync-data`: first name, last name, email and role assignments of existing users are also updated from the token. A role that is not in the token is removed from the user, also when it was assigned manually. In both modes, `createUnknownUsers` and `createUnknownRoles` decide whether missing users and roles are created |
 | serviceAccount.create                        | `true`                   | Specifies whether a service account should be created                                                                  |
 | serviceAccount.annotations                   | `{}`                     | Annotations to add to the service account                                                                              |
 | serviceAccount.name                          | `"auth-service-sa"`      | The name of the service account to use. If not set and create is true, a name is generated using the fullname template |
