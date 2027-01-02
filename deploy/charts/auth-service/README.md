@@ -5,9 +5,9 @@
 This is the [Helm](https://helm.sh/) chart of the authentication service. The umbrella chart [`ilm`](https://github.com/OmniTrustILM/helm-charts/tree/main/charts/ilm) installs it as the dependency `authService`: there, set the values of this chart under the key `authService` and the `global` values at the top level. The sections below install the chart alone.
 
 ## Prerequisites
-- Kubernetes 1.19+
+- A Kubernetes version that the Kubernetes project still maintains
 - Helm 3.8.0+
-- PostgreSQL 11+
+- A PostgreSQL version that the PostgreSQL project still supports
 
 ## Using this Chart
 
